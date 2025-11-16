@@ -1,0 +1,19 @@
+ Title: Guidelines for Release of Property Documents on Repayment/Settlement of Personal Loans
+
+The document outlines guidelines issued by the Reserve Bank of India (RBI) to regulated entities (REs), including commercial banks, small finance banks, regional rural banks, local area banks, primary (urban) cooperative banks, state cooperative banks, district central cooperative banks, Non-Banking Financial Companies (NBFCs), and Asset Reconstruction Companies. The guidelines aim to ensure responsible lending conduct and address customer grievances regarding the release of movable/immovable property documents upon loan repayment.
+
+Key Points:
+1. REs are required to release original movable/immovable property documents within 30 days after full repayment/settlement of a loan account [ref: c2, para 2].
+2. The borrower can collect the documents from the servicing bank branch or any other office of the RE [ref: c2, para 3].
+3. In case of a borrower's demise, REs must have a well-laid-out procedure for returning property documents to legal heirs [ref: c2, para 5].
+4. If there is a delay in releasing property documents or failure to file a charge satisfaction form, the RE will compensate the borrower at a rate of INR 5,000 per day of delay [ref: c2, para 6].
+5. In case of loss/damage to original documents, REs must assist the borrower in obtaining duplicates and bear associated costs [ref: c2, para 7].
+6. The compensation provided does not affect a borrower's right to receive any other compensation under applicable law [ref: c2, para 8].
+7. These guidelines apply to all cases where the release of original property documents falls due on or after December 1, 2023 [ref: c2, para 9].
+8. The guidelines are issued under various sections of the Banking Regulation Act, Reserve Bank of India Act, and National Housing Bank Act [ref: c2, para 10].
+
+Obligations: REs are obligated to release original property documents promptly after full repayment/settlement, follow a well-laid-out procedure in case of a borrower's demise, and compensate borrowers for delays or damages to property documents.
+
+Deadlines: The guidelines apply from December 1, 2023 [ref: c2, para 9]. REs must release original property documents within 30 days after full repayment/settlement of a loan account [ref: c2, para 2].
+
+Risks: Failure to comply with these guidelines may result in customer grievances, disputes, and potential legal action. Additionally, REs that delay releasing property documents or fail to file charge satisfaction forms may have to compensate borrowers at a rate of INR 5,000 per day of delay [ref: c2, para 6].

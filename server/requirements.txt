@@ -1,0 +1,27 @@
+
+# Core
+fastapi==0.95.2
+uvicorn[standard]==0.22.0
+python-multipart==0.0.6
+requests==2.31.0
+PyPDF2==3.0.1
+
+# Ollama Integration
+ollama>=0.1.0
+
+# OCR (Optical Character Recognition)
+pytesseract==0.3.10
+pdf2image==1.16.3
+Pillow>=10.0.0
+
+# Numeric and vector search (relaxed numpy to avoid strict pins)
+numpy>=1.24,<2
+
+# FAISS can be difficult to install on Windows. If you are on Linux or have conda, install faiss-cpu separately.
+# Optional: faiss-cpu==1.8.5
+
+# Fallback search libraries (used when faiss isn't available)
+scikit-learn>=1.2.0
+# NOTE: 'annoy' requires a C++ build toolchain on Windows and frequently fails to build.
+# If you want to use annoy on Windows, install Microsoft C++ Build Tools first (see README below).
+# To keep Windows setup simple, we remove 'annoy' from the install list by default. Use scikit-learn or the numpy fallback implemented in the server.

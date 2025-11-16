@@ -1,0 +1,283 @@
+# SummaryResults.tsx - Before & After Comparison
+
+## BEFORE ❌ (Mock Data)
+
+```typescript
+// HARDCODED MOCK DATA
+const mockDocument = {
+  title: "Employment Contract - Senior Software Engineer",
+  type: "Employment Agreement",
+  uploadedAt: "November 4, 2025",
+  pages: 12,
+  wordCount: "4,850 words"
+};
+
+const mockSummary = {
+  short: {
+    overview: "This employment contract...",
+    keyPoints: ["Position: Senior Software Engineer...", "Annual Salary: $145,000...", ...]
+  },
+  medium: { ... },
+  detailed: { ... }
+};
+
+export function SummaryResults() {
+  const [summaryLength, setSummaryLength] = useState<'short' | 'medium' | 'detailed'>('medium');
+
+  // NO useEffect - NO API CALLS
+  // UI DIRECTLY USES: mockDocument and mockSummary
+
+  return (
+    <div>
+      <h1>{mockDocument.title}</h1>
+      <p>{mockSummary[summaryLength].overview}</p>
+      {/* All data is hardcoded */}
+    </div>
+  );
+}
+```
+
+### Problems with Mock Data:
+
+- ❌ Only shows one example document
+- ❌ Data doesn't change when user uploads new documents
+- ❌ Can't test with real data
+- ❌ Not connected to backend
+- ❌ No dynamic behavior
+
+---
+
+## AFTER ✅ (Real API Data)
+
+```typescript
+// DYNAMIC STATE - FETCHES FROM BACKEND
+interface DocumentData {
+  id: string;
+  title: string;
+  type: string;
+  uploadedAt: string;
+  pages?: number;
+  wordCount?: string;
+  originalPath?: string;
+}
+
+interface SummaryData {
+  summary?: string;
+  short?: { overview: string; keyPoints: string[] };
+  medium?: { overview: string; keyPoints: string[] };
+  detailed?: { overview: string; keyPoints: string[] };
+}
+
+export function SummaryResults() {
+  const [summaryLength, setSummaryLength] = useState<
+    "short" | "medium" | "detailed"
+  >("medium");
+  const [document, setDocument] = useState<DocumentData | null>(null);
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // ✅ NEW: useEffect to fetch real data
+  useEffect(() => {
+    const loadDocument = async () => {
+      try {
+        // 1. Get document ID from localStorage (set by Dashboard after upload)
+        const docId = localStorage.getItem("currentDocId");
+
+        if (!docId) {
+          setError("No document selected. Please upload a document first.");
+          return;
+        }
+
+        // 2. Fetch real document metadata from backend
+        const docData = await documentAPI.get(docId);
+        setDocument(docData);
+
+        // 3. Fetch real summary from backend
+        const summaryData = await documentAPI.getSummary(docId);
+        setSummary(summaryData);
+
+        // 4. Optionally fetch document content
+        if (docData.originalPath) {
+          const contentResponse = await fetch(
+            `http://localhost:8000/api/files/${docId}/${docData.originalPath}`
+          );
+          if (contentResponse.ok) {
+            const content = await contentResponse.text();
+            setDocumentContent(content.substring(0, 3000));
+          }
+        }
+
+        setError(null);
+      } catch (err) {
+        console.error("Error loading document:", err);
+        setError("Failed to load document. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDocument();
+  }, []);
+
+  // ✅ LOADING STATE
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  // ✅ ERROR STATE
+  if (error) {
+    return <ErrorMessage error={error} />;
+  }
+
+  // ✅ RENDER REAL DATA
+  return (
+    <div>
+      <h1>{document?.title}</h1>
+      <p>{summary?.[summaryLength]?.overview}</p>
+      {/* All data comes from backend API */}
+    </div>
+  );
+}
+```
+
+### Benefits with Real Data:
+
+- ✅ Shows actual uploaded documents
+- ✅ Updates dynamically when new documents are uploaded
+- ✅ Full backend integration
+- ✅ Works with any document type
+- ✅ Includes loading and error states
+- ✅ Real summaries from AI
+- ✅ Scalable to multiple documents
+
+---
+
+## 🔄 Data Flow Comparison
+
+### BEFORE (Mock)
+
+```
+Component Mount
+  ↓
+Use hardcoded mockDocument & mockSummary
+  ↓
+Render static HTML
+```
+
+### AFTER (Real API)
+
+```
+Component Mount
+  ↓
+useEffect triggers
+  ↓
+Read docId from localStorage
+  ↓
+documentAPI.get(docId) → HTTP GET /api/documents/{id}
+  ↓
+documentAPI.getSummary(docId) → HTTP GET /api/documents/{id}/summary
+  ↓
+setDocument() & setSummary() updates state
+  ↓
+Component re-renders with real data
+```
+
+---
+
+## 📡 API Calls Now Active
+
+```typescript
+// Call 1: Get document metadata
+GET http://localhost:8000/api/documents/{docId}
+Response: {
+  id: string,
+  title: string,
+  type: string,
+  uploadedAt: string,
+  pages?: number,
+  wordCount?: string,
+  originalPath?: string
+}
+
+// Call 2: Get summary
+GET http://localhost:8000/api/documents/{docId}/summary
+Response: {
+  summary: string,  // Generated by Ollama Mistral
+  short?: { overview, keyPoints },
+  medium?: { overview, keyPoints },
+  detailed?: { overview, keyPoints }
+}
+
+// Call 3: Get document content (optional)
+GET http://localhost:8000/api/files/{docId}/{path}
+Response: Document text content
+```
+
+---
+
+## 🧪 Testing the Change
+
+### Step 1: Start Backend
+
+```bash
+cd server
+python main.py
+```
+
+### Step 2: Start Frontend
+
+```bash
+npm run dev
+```
+
+### Step 3: Upload Document
+
+- Go to Dashboard
+- Upload a PDF or TXT document
+- Wait for processing (Ollama generates summary)
+
+### Step 4: View SummaryResults
+
+- Document title should match uploaded file
+- Summary should be AI-generated (not mock text)
+- Upload date should be current
+- All data should be real
+
+### Expected Console Output:
+
+```
+[FETCH] GET http://localhost:8000/api/documents/abc123
+[RESPONSE] 200 OK { title: "My Document", ... }
+
+[FETCH] GET http://localhost:8000/api/documents/abc123/summary
+[RESPONSE] 200 OK { summary: "This document...", ... }
+
+[RENDER] SummaryResults component with real data
+```
+
+---
+
+## 🎯 Key Changes Summary
+
+| Aspect             | Before              | After               |
+| ------------------ | ------------------- | ------------------- |
+| **Data Source**    | Hardcoded constants | Backend API         |
+| **Documents**      | Single example      | Any uploaded doc    |
+| **Updates**        | Never               | On upload           |
+| **Summary**        | Static text         | AI-generated        |
+| **Errors**         | None                | Handled gracefully  |
+| **Loading**        | Instant             | Shows spinner       |
+| **Multiple Docs**  | Not supported       | Fully supported     |
+| **Real-world Use** | ❌ Demo only        | ✅ Production ready |
+
+---
+
+## 🚀 Next Priority Components
+
+1. **BulkAnalysis.tsx** - Chart data from real documents
+2. **ContractComparison.tsx** - Compare real documents
+3. **ChatAssistant.tsx** - Real RAG Q&A responses
+4. **Other components** - Gradually migrate to API data
+
+All follow the same pattern: Remove `mock*` constants, add `useEffect`, fetch from API, update state.

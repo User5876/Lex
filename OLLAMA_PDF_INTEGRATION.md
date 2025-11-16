@@ -1,0 +1,564 @@
+# Ollama PDF Analysis Integration Guide
+
+## Overview
+
+This guide explains how to set up and use **Ollama for PDF analysis** in your AI Legal Document Analyzer. Ollama enables **local, private, cost-free PDF processing** using your own machine's resources.
+
+## What is Ollama?
+
+**Ollama** is a local LLM (Large Language Model) runtime that allows you to:
+
+- Run AI models locally (no cloud service needed)
+- Process documents privately (no data sent to external servers)
+- Analyze PDFs without API costs
+- Use models like Llama 2, Mistral, and others
+
+## Prerequisites
+
+### 1. Install Ollama
+
+#### Windows
+
+1. Download from [ollama.ai](https://ollama.ai)
+2. Run the installer
+3. Ollama will start automatically
+
+#### Mac
+
+```bash
+# Using Homebrew
+brew install ollama
+
+# Or download from ollama.ai
+```
+
+#### Linux
+
+```bash
+curl https://ollama.ai/install.sh | sh
+```
+
+### 2. Pull a Model
+
+```bash
+# Pull Llama 2 (recommended for legal documents)
+ollama pull llama2
+
+# Or try Mistral (faster)
+ollama pull mistral
+
+# Or Neural Chat
+ollama pull neural-chat
+```
+
+**Model sizes:**
+
+- `llama2` (~4GB) - Good for legal analysis
+- `mistral` (~5GB) - Faster, good quality
+- `neural-chat` (~4GB) - Optimized for conversation
+
+### 3. Start Ollama Service
+
+Ollama runs on `http://localhost:11434` by default.
+
+```bash
+# On Windows/Mac - Ollama starts automatically
+# On Linux - start with:
+ollama serve
+
+# Or in background:
+nohup ollama serve &
+```
+
+### 4. Install Python Dependencies
+
+```bash
+cd server
+pip install -r requirements.txt
+
+# Specifically for Ollama:
+pip install ollama
+```
+
+## Setup
+
+### Backend Configuration
+
+The backend automatically integrates with Ollama. Key configuration:
+
+**File:** `server/services/ollama_client.py`
+
+- Ollama endpoint: `http://localhost:11434`
+- Default model: `llama2`
+- Embedding model: `nomic-embed-text` (auto-downloaded)
+
+### Frontend Configuration
+
+The frontend service handles Ollama PDF uploads:
+
+**File:** `src/services/ollamaPdfService.ts`
+
+- API endpoint: `http://localhost:8000/api/ollama-pdf`
+- Supports PDF text extraction
+- Handles analysis results
+
+## Usage
+
+### Option 1: Manual PDF Upload (UI)
+
+1. **Check Ollama Status** (New feature)
+
+   - Dashboard shows Ollama availability
+   - Green indicator = Ready
+   - Red indicator = Not running
+
+2. **Upload PDF**
+
+   - Use dashboard upload
+   - Select similar PDF files
+   - Progress shows: "Analyzing with Ollama..."
+
+3. **View Analysis**
+   - Summary generated locally
+   - Key information extracted
+   - Risk analysis performed
+   - Clauses identified
+
+### Option 2: API Upload
+
+```bash
+# Upload PDF to Ollama analysis
+curl -X POST http://localhost:8000/api/ollama-pdf/analyze-pdf-ollama \
+  -F "file=@contract.pdf"
+
+# Response includes:
+{
+  "doc_id": "1234567890",
+  "file_name": "contract.pdf",
+  "status": "success",
+  "analysis": {
+    "summary": "...",
+    "key_information": {...},
+    "risk_analysis": {...},
+    "clauses": {...}
+  }
+}
+```
+
+### Option 3: TypeScript Service
+
+```typescript
+import { ollamaPdfService } from '@/services/ollamaPdfService';
+
+// Check if Ollama is available
+const status = await ollamaPdfService.checkOllamaStatus();
+if (!status.available) {
+  console.log('Ollama is not running');
+  return;
+}
+
+// Analyze PDF
+const file = new File([...], 'contract.pdf', { type: 'application/pdf' });
+const analysis = await ollamaPdfService.analyzePDF(file, (event) => {
+  console.log(`Progress: ${event.loaded} / ${event.total}`);
+});
+
+// Format results for display
+const formatted = ollamaPdfService.formatAnalysis(analysis);
+console.log(formatted.summary);
+console.log(formatted.keyPoints);
+console.log(formatted.risks);
+```
+
+## API Endpoints
+
+### 1. Analyze PDF with Ollama
+
+```
+POST /api/ollama-pdf/analyze-pdf-ollama
+Content-Type: multipart/form-data
+
+Body: file (PDF file)
+
+Response:
+{
+  "doc_id": "string",
+  "file_name": "string",
+  "status": "success|error",
+  "analysis": {
+    "structure": {...},
+    "summary": "string",
+    "key_information": {...},
+    "risk_analysis": {...},
+    "clauses": {...}
+  },
+  "extraction_method": "hybrid",
+  "chunks_created": number,
+  "processing_time": "string"
+}
+```
+
+### 2. Check Ollama Status
+
+```
+GET /api/ollama-pdf/ollama-status
+
+Response:
+{
+  "status": "available|unavailable|error",
+  "available": boolean,
+  "message": "string",
+  "error": "string (optional)"
+}
+```
+
+### 3. Get PDF Analysis
+
+```
+GET /api/ollama-pdf/pdf-analysis/{doc_id}
+
+Response:
+{
+  "doc_id": "string",
+  "status": "success",
+  "analysis": {...}
+}
+```
+
+### 4. Re-analyze PDF
+
+```
+POST /api/ollama-pdf/reanalyze-pdf-ollama/{doc_id}
+
+Response:
+{
+  "doc_id": "string",
+  "status": "success",
+  "message": "Document re-analyzed with Ollama",
+  "analysis": {...}
+}
+```
+
+## Analysis Output
+
+### 1. Document Structure
+
+```json
+{
+  "word_count": 1500,
+  "line_count": 45,
+  "paragraph_count": 12,
+  "character_count": 8500,
+  "avg_line_length": 188,
+  "avg_paragraph_length": 125
+}
+```
+
+### 2. Summary
+
+- Generated by Ollama
+- ~300 words max
+- Focuses on: purpose, parties, obligations, deadlines, risks
+
+### 3. Key Information
+
+```json
+{
+  "document_type": "Service Agreement",
+  "parties": ["Company A", "Company B"],
+  "effective_date": "2024-01-01",
+  "termination_date": "2025-01-01",
+  "key_obligations": ["...", "..."],
+  "payment_terms": "Net 30",
+  "governing_law": "New York",
+  "risks": ["..."],
+  "monetary_values": ["$10,000"]
+}
+```
+
+### 4. Risk Analysis
+
+```json
+{
+  "overall_risk_score": 6,
+  "critical_risks": ["Risk 1", "Risk 2"],
+  "moderate_risks": ["Risk 3"],
+  "low_risks": ["Risk 4"],
+  "mitigation_suggestions": ["Suggestion 1"],
+  "compliance_notes": "Compliant with..."
+}
+```
+
+### 5. Clause Identification
+
+```json
+{
+  "liability_clauses": ["..."],
+  "termination_clauses": ["..."],
+  "confidentiality_clauses": ["..."],
+  "payment_clauses": ["..."],
+  "indemnification_clauses": ["..."],
+  "limitation_clauses": ["..."],
+  "other_clauses": ["..."]
+}
+```
+
+## How It Works
+
+### Text Extraction
+
+1. **Digital Extraction** (Fast)
+
+   - Uses PyPDF2
+   - Reads text directly from PDF
+   - Works for most modern PDFs
+   - ~1-3 seconds
+
+2. **Hybrid Fallback** (Thorough)
+   - If digital extraction fails or returns too little text
+   - Falls back to OCR (pytesseract + pdf2image)
+   - Works for scanned PDFs and images
+   - ~5-30 seconds depending on PDF size
+
+### Analysis Pipeline
+
+```
+PDF Upload
+    ↓
+Extract Text (Digital or OCR)
+    ↓
+Analyze Structure
+    ↓
+Generate Summary (Ollama)
+    ↓
+Extract Key Info (Ollama)
+    ↓
+Risk Analysis (Ollama)
+    ↓
+Identify Clauses (Ollama)
+    ↓
+Create Chunks for RAG
+    ↓
+Build FAISS Index
+    ↓
+Return Results
+```
+
+### RAG Integration
+
+- Chunks created for retrieval
+- FAISS index built for similarity search
+- Allows Q&A on analyzed documents
+- Works with existing chat system
+
+## Troubleshooting
+
+### Issue 1: "Ollama is not running"
+
+```bash
+# Check if Ollama is running
+curl http://localhost:11434/api/tags
+
+# If not, start Ollama:
+ollama serve
+
+# On Windows, restart the Ollama application
+```
+
+### Issue 2: Model Not Found
+
+```bash
+# List installed models
+ollama list
+
+# Pull required model
+ollama pull llama2
+
+# Check model availability
+curl http://localhost:11434/api/tags
+```
+
+### Issue 3: PDF Text Extraction Failed
+
+- Try a different PDF (may be scanned/image-based)
+- Increase OCR timeout in settings
+- Convert PDF to text first using online tools
+- Use DOCX format instead
+
+### Issue 4: Out of Memory Error
+
+```bash
+# Reduce Ollama memory usage
+# Set environment variable (before starting ollama serve):
+set OLLAMA_NUM_GPU=1  # Use GPU if available
+
+# Or reduce context size in model settings
+```
+
+### Issue 5: Slow Analysis
+
+- Smaller models are faster: `neural-chat`, `mistral`
+- Larger PDFs take longer to analyze
+- First run downloads model (~4-5GB)
+- Subsequent runs are faster
+
+## Configuration
+
+### Change Model
+
+Edit `server/services/ollama_client.py`:
+
+```python
+DEFAULT_MODEL = "mistral"  # Change from "llama2"
+```
+
+### Change Endpoint
+
+Edit `src/services/ollamaPdfService.ts`:
+
+```typescript
+const OLLAMA_PDF_API_BASE = "http://your-server:8000/api/ollama-pdf";
+```
+
+### Adjust Timeouts
+
+Edit `server/services/pdf_ollama_processor.py`:
+
+```python
+# In analyze_document_structure() method
+truncated_text = text[:8000]  # Increase from 4000 for longer analysis
+```
+
+## Performance Tips
+
+### 1. Use GPU Acceleration
+
+```bash
+# If you have NVIDIA GPU:
+ollama pull llama2-gpu
+```
+
+### 2. Batch Process Multiple PDFs
+
+```python
+# Analyze multiple PDFs sequentially
+for pdf_file in pdf_files:
+    result = await ollamaPdfService.analyzePDF(pdf_file)
+    # Process result
+```
+
+### 3. Cache Models
+
+- First run: ~2 minutes (downloading model)
+- Subsequent runs: ~30 seconds (model in cache)
+
+### 4. Optimize Text Length
+
+- Only send first 4000 characters for analysis
+- Balance between detail and speed
+- Chunk large documents
+
+## Comparison: OpenAI vs Ollama
+
+| Feature               | OpenAI         | Ollama     |
+| --------------------- | -------------- | ---------- |
+| **Cost**              | $0.0003/doc    | $0 (local) |
+| **Speed**             | 15-30s         | 20-60s     |
+| **Privacy**           | Cloud-based    | Local only |
+| **Accuracy**          | Very High      | High       |
+| **Setup**             | Simple         | Medium     |
+| **GPU Required**      | No             | Optional   |
+| **Internet Required** | Yes            | No         |
+| **Data Sharing**      | Sent to OpenAI | Kept local |
+
+## Next Steps
+
+1. **Install and Start Ollama**
+
+   ```bash
+   # Download from ollama.ai
+   ollama pull llama2
+   ollama serve
+   ```
+
+2. **Install Backend Dependencies**
+
+   ```bash
+   cd server
+   pip install -r requirements.txt
+   ```
+
+3. **Start Backend**
+
+   ```bash
+   python -m uvicorn server.main:app --reload
+   ```
+
+4. **Upload PDF Files**
+   - Use dashboard
+   - Watch analysis happen locally
+   - No API costs!
+
+## Example Workflow
+
+```typescript
+// 1. Check if Ollama is available
+const status = await ollamaPdfService.checkOllamaStatus();
+if (!status.available) {
+  alert("Start Ollama first!");
+  return;
+}
+
+// 2. Upload PDF
+const file = document.getElementById("pdf-input").files[0];
+const analysis = await ollamaPdfService.analyzePDF(file, (event) => {
+  updateProgressBar(event.loaded / event.total);
+});
+
+// 3. Display results
+const formatted = ollamaPdfService.formatAnalysis(analysis);
+
+// Show summary
+document.getElementById("summary").textContent = formatted.summary;
+
+// Show key points
+formatted.keyPoints.forEach((point) => {
+  addToList("key-points", point);
+});
+
+// Show risks
+formatted.risks.forEach((risk) => {
+  addToList("risks", risk);
+});
+
+// Show clauses
+Object.entries(formatted.clauses).forEach(([type, clauses]) => {
+  addToList("clauses", `${type}: ${clauses.join(", ")}`);
+});
+
+// 4. Query with RAG (existing system)
+const answer = await api.rag.answer(
+  analysis.doc_id,
+  "What is the payment term?"
+);
+```
+
+## Support
+
+For issues:
+
+1. Check Ollama is running: `curl http://localhost:11434/api/tags`
+2. Check backend is running: `curl http://localhost:8000/api/health`
+3. Review logs in `server/logs/`
+4. Check PDF is valid (not corrupted)
+5. Ensure sufficient disk space for model (~5GB)
+
+## License
+
+Ollama is open-source and free. Models vary by license - check Ollama's site.
+
+---
+
+**Status**: ✅ Ready for use
+**Last Updated**: 2024
+**Version**: 1.0.0
